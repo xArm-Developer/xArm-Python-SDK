@@ -99,7 +99,6 @@ class SocketPort(Port):
         else:
             self.port_type = 'report-socket'
         try:
-            socket.setdefaulttimeout(1)
             use_uds = False
             # if not forbid_uds and platform.system() == 'Linux' and is_xarm_local_ip(server_ip):
             # if not forbid_uds and platform.system() == 'Linux' and server_ip in get_all_ips():

@@ -108,6 +108,8 @@ class UxbusCmd(object):
     def get_nu8(self, funcode, num):
         ret = self.send_modbus_request(funcode, 0, 0)
         if ret == -1:
+            if num < 0:
+                return [XCONF.UxbusState.ERR_NOTTCP] + [0] * 319
             return [XCONF.UxbusState.ERR_NOTTCP] * (num + 1)
         return self.recv_modbus_response(funcode, ret, num, self._G_TOUT)
 
@@ -654,19 +656,15 @@ class UxbusCmd(object):
     def is_tcp_limit(self, pose):
         return self.is_nfp32(XCONF.UxbusReg.IS_TCP_LIMIT, pose, 6)
 
-    @lock_require
     def gripper_addr_w16(self, addr, value):
         return self.tgpio_addr_w16(addr, value, bid=XCONF.GRIPPER_ID)
 
-    @lock_require
     def gripper_addr_r16(self, addr):
         return self.tgpio_addr_r16(addr, bid=XCONF.GRIPPER_ID)
 
-    @lock_require
     def gripper_addr_w32(self, addr, value):
         return self.tgpio_addr_w32(addr, value, bid=XCONF.GRIPPER_ID)
 
-    @lock_require
     def gripper_addr_r32(self, addr):
         return self.tgpio_addr_r32(addr, bid=XCONF.GRIPPER_ID)
 
@@ -1362,8 +1360,9 @@ class UxbusCmd(object):
         return self.get_nfp32(XCONF.UxbusReg.GET_DH, 28)
     
     def set_dh_params(self, dh_params, flag=0):
+        dh_params = list(dh_params)
         if len(dh_params) < 28:
-            dh_params.extend([0] * 28 - len(dh_params))
+            dh_params.extend([0] * (28 - len(dh_params)))
         byte_data = bytes([flag])
         return self.set_nfp32_with_bytes(XCONF.UxbusReg.SET_DH, dh_params, 28, byte_data, 1, timeout=10)
 

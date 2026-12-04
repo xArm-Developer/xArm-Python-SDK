@@ -1486,10 +1486,7 @@ class XArm(Gripper, Servo, Record, RobotIQ, BaseBoard, LinearMotor, FtSensor, Mo
                 blockly_print = kwargs.get('blockly_print', print)
                 blockly_exec = kwargs.get('blockly_exec', None)
                 blockly_run_gcode = kwargs.get('blockly_run_gcode', None)
-                connect_changed_callbacks = self._report_callbacks[self.REPORT_CONNECT_CHANGED_ID].copy()
-                state_changed_callbacks = self._report_callbacks[self.REPORT_STATE_CHANGED_ID].copy()
-                error_warn_changed_callbacks = self._report_callbacks[self.REPORT_ERROR_WARN_CHANGED_ID].copy()
-                count_changed_callbacks = self._report_callbacks[self.REPORT_COUNT_CHANGED_ID].copy()
+                snapshot = self._snapshot_report_callbacks()
                 code = APIState.NORMAL
                 try:
                     for _ in range(times):
@@ -1499,10 +1496,8 @@ class XArm(Gripper, Servo, Record, RobotIQ, BaseBoard, LinearMotor, FtSensor, Mo
                 except Exception as e:
                     code = APIState.RUN_BLOCKLY_EXCEPTION
                     blockly_print('run blockly app error: {}'.format(e))
-                self._report_callbacks[self.REPORT_CONNECT_CHANGED_ID] = connect_changed_callbacks
-                self._report_callbacks[self.REPORT_STATE_CHANGED_ID] = state_changed_callbacks
-                self._report_callbacks[self.REPORT_ERROR_WARN_CHANGED_ID] = error_warn_changed_callbacks
-                self._report_callbacks[self.REPORT_COUNT_CHANGED_ID] = count_changed_callbacks
+                finally:
+                    self._restore_report_callbacks(snapshot)
                 return code
             else:
                 logger.error('The conversion is incomplete and some blocks are not yet supported.')

@@ -6,6 +6,8 @@
 #
 # Author: Vinman <vinman.wen@ufactory.cc> <vinman.cub@gmail.com>
 
+import threading
+
 REPORT_ID = 'REPORT'
 REPORT_LOCATION_ID = 'LOCATION'
 REPORT_CONNECT_CHANGED_ID = 'REPORT_CONNECT_CHANGED'
@@ -48,33 +50,45 @@ class Events(object):
             REPORT_IDEN_PROGRESS_CHANGED_ID: [],
             FEEDBACK_ID: []
         }
+        self._callback_lock = threading.Lock()
 
     def _register_report_callback(self, report_id, callback):
-        if report_id not in self._report_callbacks.keys():
-            self._report_callbacks[report_id] = []
-        if (callable(callback) or isinstance(callback, dict)) and callback not in self._report_callbacks[report_id]:
-            self._report_callbacks[report_id].append(callback)
-            return True
-        elif not (callable(callback) or isinstance(callback, dict)):
+        with self._callback_lock:
+            if report_id not in self._report_callbacks:
+                self._report_callbacks[report_id] = []
+            if (callable(callback) or isinstance(callback, dict)):
+                if callback not in self._report_callbacks[report_id]:
+                    self._report_callbacks[report_id].append(callback)
+                return True
             return False
-        else:
-            return True
 
     def _release_report_callback(self, report_id, callback):
-        if report_id in self._report_callbacks.keys():
+        with self._callback_lock:
+            if report_id not in self._report_callbacks:
+                return False
             if callback is None:
                 self._report_callbacks[report_id].clear()
                 return True
-            elif callback:
-                for cb in self._report_callbacks[report_id]:
-                    if callback == cb:
-                        self._report_callbacks[report_id].remove(callback)
-                        return True
-                    elif isinstance(cb, dict):
-                        if cb['callback'] == callback:
-                            self._report_callbacks[report_id].remove(cb)
-                            return True
-        return False
+            for cb in self._report_callbacks[report_id]:
+                if cb == callback or (isinstance(cb, dict) and cb.get('callback') == callback):
+                    self._report_callbacks[report_id].remove(cb)
+                    return True
+            return False
+
+    def _snapshot_report_callbacks(self):
+        with self._callback_lock:
+            return {rid: list(cbs) for rid, cbs in self._report_callbacks.items()}
+
+    def _restore_report_callbacks(self, snapshot):
+        with self._callback_lock:
+            self._report_callbacks.clear()
+            self._report_callbacks.update(
+                {rid: list(cbs) for rid, cbs in snapshot.items()}
+            )
+
+    def _get_report_callbacks(self, report_id):
+        with self._callback_lock:
+            return list(self._report_callbacks.get(report_id, []))
 
     def register_report_callback(self, callback=None, report_cartesian=True, report_joints=True,
                                  report_state=True, report_error_code=True, report_warn_code=True,

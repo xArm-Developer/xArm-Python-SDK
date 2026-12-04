@@ -8,7 +8,7 @@ xarm-python-sdk
     :target: https://pepy.tech/projects/xarm-python-sdk
 
 .. image:: https://img.shields.io/github/license/xArm-Developer/xArm-Python-SDK.svg
-    :target: https://github.com/xArm-Developer/xArm-Python-SDK/blob/main/LICENSE
+    :target: https://github.com/xArm-Developer/xArm-Python-SDK/blob/master/LICENSE
 
 .. image:: https://img.shields.io/pypi/pyversions/xarm-python-sdk.svg
     :target: https://pypi.org/project/xarm-python-sdk/

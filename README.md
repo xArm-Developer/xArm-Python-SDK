@@ -42,6 +42,23 @@ xArm Python SDK
 - #### [UFACTORY ModbusTCP Manual](doc/UF_ModbusTCP_Manual.md)
 
 ## Update Summary
+- > ### 1.18.12
+  - Fixed a potential deadlock in the legacy xArm gripper APIs (`is_modbus=False`) caused by nested command locks
+  - Fixed RS485/Modbus RTU over serial raising `TypeError` due to the missing `debug` parameter
+  - Fixed `get_cgpio_state` raising `IndexError` when the command fails to send
+  - Fixed parameter padding in `set_dh_params` and avoid modifying the caller's list
+  - Fixed `release_report_callback`/`release_report_location_callback` failing to remove the registered callback
+  - Made report callback registration/release thread-safe and notify callbacks from a snapshot
+  - `run_blockly_app` now restores all report callbacks in a `finally` block to avoid callback leaks on abnormal exit
+  - Guarded force-control threshold getters on error responses and avoided modifying the input list in `set_ft_collision_reb_distance`
+  - Removed the process-global default socket timeout to avoid affecting other network operations
+
+- > ### 1.18.11
+  - Blockly-to-Python: fixed wait/sleep block timing and early exit when the program stops
+  - Improved task feedback waiting to avoid missed results and premature returns
+  - Trajectory recording no longer resets the mode/state after stopping
+  - Fixed the PyPI publishing workflow failing on packages built with Metadata-Version 2.5
+
 - > ### 1.18.3/1.18.4
   - Added BytesData for data conversion
   - Added data structure for report data

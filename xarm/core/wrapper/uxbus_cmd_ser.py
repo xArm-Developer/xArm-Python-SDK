@@ -62,17 +62,17 @@ class UxbusCmdSer(UxbusCmd):
             self._has_err_warn = False
             return 0
     
-    def send_modbus_request(self, reg, txdata, num, prot_id=-1, t_id=None):
+    def send_modbus_request(self, reg, txdata, num, prot_id=-1, t_id=None, debug=False):
         send_data = bytes([self.fromid, self.toid, num + 1, reg])
         for i in range(num):
             send_data += bytes([txdata[i]])
         send_data += crc16.crc_modbus(send_data)
         self.arm_port.flush()
-        if self._debug:
+        if self._debug or debug:
             debug_log_datas(send_data, label='send')
         return self.arm_port.write(send_data)
     
-    def recv_modbus_response(self, t_funcode, t_trans_id, num, timeout, t_prot_id=-1, ret_raw=False):
+    def recv_modbus_response(self, t_funcode, t_trans_id, num, timeout, t_prot_id=-1, ret_raw=False, debug=False):
         ret = [0] * 254 if num == -1 else [0] * (num + 1)
         expired = time.monotonic() + timeout
         ret[0] = XCONF.UxbusState.ERR_TOUT
@@ -80,7 +80,7 @@ class UxbusCmdSer(UxbusCmd):
             remaining = expired - time.monotonic()
             rx_data = self.arm_port.read(remaining)
             if rx_data != -1 and len(rx_data) > 5:
-                if self._debug:
+                if self._debug or debug:
                     debug_log_datas(rx_data, label='recv')
                 ret[0] = self.check_private_protocol(rx_data)
                 num = rx_data[2] if num == -1 else num

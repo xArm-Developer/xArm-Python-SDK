@@ -1220,17 +1220,14 @@ class Base(BaseObject, Events):
                 self.report_data = ReportDataStructure.create(XCONF.SocketConf.TCP_REPORT_RICH_PORT, is_radian=self._default_is_radian)
 
     def __report_callback(self, report_id, item, name=''):
-        if report_id in self._report_callbacks.keys():
-            for callback in self._report_callbacks[report_id]:
-                self._run_callback(callback, item, name=name)
+        for callback in self._get_report_callbacks(report_id):
+            self._run_callback(callback, item, name=name)
 
     def _report_connect_changed_callback(self, main_connected=None, report_connected=None):
-        if self.REPORT_CONNECT_CHANGED_ID in self._report_callbacks.keys():
-            for callback in self._report_callbacks[self.REPORT_CONNECT_CHANGED_ID]:
-                self._run_callback(callback, {
-                    'connected': self._stream and self._stream.connected if main_connected is None else main_connected,
-                    'reported': self._stream_report and self._stream_report.connected if report_connected is None else report_connected,
-                }, name='connect_changed')
+        self.__report_callback(self.REPORT_CONNECT_CHANGED_ID, {
+            'connected': self._stream and self._stream.connected if main_connected is None else main_connected,
+            'reported': self._stream_report and self._stream_report.connected if report_connected is None else report_connected,
+        }, name='connect_changed')
 
     def _report_state_changed_callback(self):
         if self._ignore_state:
@@ -1271,40 +1268,38 @@ class Base(BaseObject, Events):
         self.__report_callback(self.REPORT_IDEN_PROGRESS_CHANGED_ID, {'progress': self._iden_progress}, name='iden_progress_changed')
 
     def _report_location_callback(self):
-        if self.REPORT_LOCATION_ID in self._report_callbacks.keys():
-            for item in self._report_callbacks[self.REPORT_LOCATION_ID]:
-                callback = item['callback']
-                ret = {}
-                if item['cartesian']:
-                    ret['cartesian'] = self.position.copy()
-                if item['joints']:
-                    ret['joints'] = self.angles.copy()
-                self._run_callback(callback, ret, name='location')
+        for item in self._get_report_callbacks(self.REPORT_LOCATION_ID):
+            callback = item['callback']
+            ret = {}
+            if item['cartesian']:
+                ret['cartesian'] = self.position.copy()
+            if item['joints']:
+                ret['joints'] = self.angles.copy()
+            self._run_callback(callback, ret, name='location')
 
     def _report_callback(self):
-        if self.REPORT_ID in self._report_callbacks.keys():
-            for item in self._report_callbacks[self.REPORT_ID]:
-                callback = item['callback']
-                ret = {}
-                if item['cartesian']:
-                    ret['cartesian'] = self.position.copy()
-                if item['joints']:
-                    ret['joints'] = self.angles.copy()
-                if item['error_code']:
-                    ret['error_code'] = self._error_code
-                if item['warn_code']:
-                    ret['warn_code'] = self._warn_code
-                if item['state']:
-                    ret['state'] = self._state
-                if item['mtable']:
-                    mtable = [bool(i) for i in self._arm_motor_enable_states]
-                    ret['mtable'] = mtable.copy()
-                if item['mtbrake']:
-                    mtbrake = [bool(i) for i in self._arm_motor_brake_states]
-                    ret['mtbrake'] = mtbrake.copy()
-                if item['cmdnum']:
-                    ret['cmdnum'] = self._cmd_num
-                self._run_callback(callback, ret, name='report')
+        for item in self._get_report_callbacks(self.REPORT_ID):
+            callback = item['callback']
+            ret = {}
+            if item['cartesian']:
+                ret['cartesian'] = self.position.copy()
+            if item['joints']:
+                ret['joints'] = self.angles.copy()
+            if item['error_code']:
+                ret['error_code'] = self._error_code
+            if item['warn_code']:
+                ret['warn_code'] = self._warn_code
+            if item['state']:
+                ret['state'] = self._state
+            if item['mtable']:
+                mtable = [bool(i) for i in self._arm_motor_enable_states]
+                ret['mtable'] = mtable.copy()
+            if item['mtbrake']:
+                mtbrake = [bool(i) for i in self._arm_motor_brake_states]
+                ret['mtbrake'] = mtbrake.copy()
+            if item['cmdnum']:
+                ret['cmdnum'] = self._cmd_num
+            self._run_callback(callback, ret, name='report')
 
     def _report_thread_handle(self):
         main_socket_connected = self.connected
@@ -2834,8 +2829,6 @@ class Base(BaseObject, Events):
         return ret[0], ret[1:]
     
     def set_dh_params(self, dh_params, flag=0):
-        if len(dh_params) < 28:
-            dh_params.extend([0] * (28 - len(dh_params)))
         ret = self.arm_cmd.set_dh_params(dh_params, flag)
         ret[0] = self._check_code(ret[0])
         return ret[0]
@@ -2897,6 +2890,7 @@ class Base(BaseObject, Events):
     def set_ft_collision_reb_distance(self, distances, is_radian=None):
         assert isinstance(distances, Iterable) and len(distances) >= 6
         is_radian = self._default_is_radian if is_radian is None else is_radian
+        distances = list(distances)
         if not is_radian:
             distances[3:6] = list(map(lambda x: float('{}'.format(math.radians(x))), distances[3:6]))
         return self.set_common_param(14, distances)
@@ -2928,11 +2922,15 @@ class Base(BaseObject, Events):
     
     def get_ft_admittance_ctrl_threshold(self):
         code, params = self.get_common_param(6)
+        if code != 0 or not isinstance(params, (list, tuple)):
+            return code, params
         params = list(map(lambda x: float('{:.6f}'.format(x)), params))
         return code, params
     
     def get_xarm7_ik_redundancy(self):
         code, params = self.get_common_param(7)
+        if code != 0 or not isinstance(params, (list, tuple)):
+            return code, params
         params = list(map(lambda x: float('{:.6f}'.format(x)), params))
         return code, [params[:7], params[7:]]
 

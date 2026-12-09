@@ -7,6 +7,7 @@
 # Author: Vinman <vinman.wen@ufactory.cc> <vinman.cub@gmail.com>
 import math
 import ctypes
+from functools import lru_cache
 
 C_INT8 = ctypes.c_int8
 C_UINT8 = ctypes.c_uint8
@@ -100,13 +101,21 @@ class _BUInt16Array(_BaseArray): _type_ = _BUInt16
 class _BUInt16Array7(_BUInt16Array): _length_ = 7
 
 
+@lru_cache(maxsize=None)
+def _get_report_field_names(cls):
+    """缓存 ctypes Structure 的私有字段名，例如 {'_data_size', '_state_mode', ...}"""
+    return frozenset(field[0] for field in getattr(cls, '_fields_', ()))
+
+
 class ReportDataStructure(ctypes.Structure):
     _pack_ = 1
     _layout_ = "ms"
     def __init__(self, *args, **kw):
+        is_radian = kw.pop('is_radian', True)
+        ndigits = kw.pop('ndigits', None)
         super().__init__(*args, **kw)
-        self._is_radian = kw.get('is_radian', True)
-        self._ndigits = kw.get('ndigits', None)
+        self._is_radian = is_radian
+        self._ndigits = ndigits
 
     def __len__(self):
         return ctypes.sizeof(self)
@@ -130,13 +139,15 @@ class ReportDataStructure(ctypes.Structure):
             return attr
 
     def __getattr__(self, name):
-        if '_{}'.format(name) not in self.__dir__():
+        hidden_name = '_{}'.format(name)
+        if hidden_name not in self.__dict__ and hidden_name not in _get_report_field_names(type(self)):
             raise AttributeError("'{0}' object has no attribute '{1}'".format(self.__class__.__name__, name))
-        attr = getattr(self, '_{}'.format(name))
+        attr = getattr(self, hidden_name)
         return self._to_round(self._get_attr_val(attr))
 
     def __setattr__(self, name, value):
-        if '_{}'.format(name) in self.__dir__():
+        hidden_name = '_{}'.format(name)
+        if hidden_name in self.__dict__ or hidden_name in _get_report_field_names(type(self)):
             raise AttributeError("'{0}' object can't set attribute '{1}'".format(self.__class__.__name__, name))
         return super().__setattr__(name, value)
     
@@ -153,6 +164,8 @@ class ReportDataStructure(ctypes.Structure):
             return _Report30002DataStructure(**kwargs)
         elif sock_port == 30003:
             return _Report30003DataStructure(**kwargs)
+        else:
+            raise ValueError('unsupported report port: {}'.format(sock_port))
 
     def update(self, data):
         ctypes.memmove(ctypes.byref(self), data, min(len(data), ctypes.sizeof(self)))

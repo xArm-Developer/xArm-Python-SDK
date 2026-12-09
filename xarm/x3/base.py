@@ -1507,8 +1507,7 @@ class Base(BaseObject, Events):
                 self._position = pose
             if not (0 < self._error_code <= 17):
                 self._angles = angles
-            if not (0 < self._error_code <= 17):
-                self._position_offset = pose_offset
+            self._position_offset = pose_offset
 
             self._report_location_callback()
 
@@ -1793,8 +1792,7 @@ class Base(BaseObject, Events):
                 self._position = pose
             if not (0 < self._error_code <= 17):
                 self._angles = angles
-            if not (0 < self._error_code <= 17):
-                self._position_offset = pose_offset
+            self._position_offset = pose_offset
 
             self._report_location_callback()
 

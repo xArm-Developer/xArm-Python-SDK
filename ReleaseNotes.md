@@ -1,6 +1,13 @@
 # xArm-Python-SDK Release Notes
 
 ## Update Summary
+- > ### 1.18.15
+  - Fixed Python 3.14 ctypes compatibility: added `_layout_ = "ms"` to packed structures, avoiding the `_pack_ without _layout_` deprecation warning
+  - Blockly-to-Python: fixed invalid escape sequences in regex patterns and Windows paths, removing SyntaxWarning on Python 3.12+
+  - Report data: cached ctypes field names for faster attribute access and no longer passes `is_radian`/`ndigits` to `ctypes.Structure.__init__`
+  - Report data: unsupported report ports now raise `ValueError` instead of returning `None`
+  - Always update the reported position offset, so it no longer stays stale while controller errors 1-17 are active
+
 - > ### 1.18.12
   - Fixed a potential deadlock in the legacy xArm gripper APIs (`is_modbus=False`) caused by nested command locks
   - Fixed RS485/Modbus RTU over serial raising `TypeError` due to the missing `debug` parameter

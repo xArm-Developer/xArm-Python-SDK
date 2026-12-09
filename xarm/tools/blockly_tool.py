@@ -1851,11 +1851,11 @@ class BlocklyToolOld(object):
 
 
 if __name__ == '__main__':
-    blockly = BlocklyTool('C:\\Users\\ufactory\\.UFACTORY\projects\\test\\xarm6\\app\\myapp\local_test_1\\app.xml')
-    # blockly = BlocklyTool('C:\\Users\\ufactory\\.UFACTORY\projects\\test\\xarm6\\app\\myapp\\app_template\\app.xml')
-    # blockly = BlocklyTool('C:\\Users\\ufactory\\.UFACTORY\projects\\test\\xarm6\\app\\myapp\\test_gpio\\app.xml')
-    # blockly = BlocklyTool('C:\\Users\\ufactory\\.UFACTORY\projects\\test\\xarm7\\app\\myapp\\pour_water\\app.xml')
-    # blockly = BlocklyTool('C:\\Users\\ufactory\\.UFACTORY\projects\\test\\xarm7\\app\\myapp\\233\\app.xml')
+    blockly = BlocklyTool('C:\\Users\\ufactory\\.UFACTORY\\projects\\test\\xarm6\\app\\myapp\\local_test_1\\app.xml')
+    # blockly = BlocklyTool('C:\\Users\\ufactory\\.UFACTORY\\projects\\test\\xarm6\\app\\myapp\\app_template\\app.xml')
+    # blockly = BlocklyTool('C:\\Users\\ufactory\\.UFACTORY\\projects\\test\\xarm6\\app\\myapp\\test_gpio\\app.xml')
+    # blockly = BlocklyTool('C:\\Users\\ufactory\\.UFACTORY\\projects\\test\\xarm7\\app\\myapp\\pour_water\\app.xml')
+    # blockly = BlocklyTool('C:\\Users\\ufactory\\.UFACTORY\\projects\\test\\xarm7\\app\\myapp\\233\\app.xml')
     import os
     target_path = os.path.join(os.path.expanduser('~'), '.UFACTORY', 'app', 'tmp')
     if not os.path.exists(target_path):

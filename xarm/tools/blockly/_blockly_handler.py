@@ -473,7 +473,7 @@ class _BlocklyHandler(_BlocklyBase):
         xyz_li = [x, y, z]
         xyz = []
         for i in range(3):
-            if re.match('-*\d+(\.\d+)*$', xyz_li[i]) is not None:
+            if re.match(r'-*\d+(\.\d+)*$', xyz_li[i]) is not None:
                 xyz.append(float(xyz_li[i]))
             else:
                 xyz.append(math.log2(3) if i == 0 else math.log2(5) if i == 1 else math.log2(7))
@@ -591,7 +591,7 @@ class _BlocklyHandler(_BlocklyBase):
         xyz_li = [x, y, z]
         xyz = []
         for i in range(3):
-            if re.match('-*\d+(\.\d+)*$', xyz_li[i]) is not None:
+            if re.match(r'-*\d+(\.\d+)*$', xyz_li[i]) is not None:
                 xyz.append(float(xyz_li[i]))
             else:
                 xyz.append(math.log2(3) if i == 0 else math.log2(5) if i == 1 else math.log2(7))
@@ -638,7 +638,7 @@ class _BlocklyHandler(_BlocklyBase):
         xyz_li = [x, y, z]
         xyz = []
         for i in range(3):
-            if re.match('-*\d+(\.\d+)*$', xyz_li[i]) is not None:
+            if re.match(r'-*\d+(\.\d+)*$', xyz_li[i]) is not None:
                 xyz.append(float(xyz_li[i]))
             else:
                 xyz.append(math.log2(3) if i == 0 else math.log2(5) if i == 1 else math.log2(7))
@@ -670,7 +670,7 @@ class _BlocklyHandler(_BlocklyBase):
         xyz_li = [x, y, z]
         xyz = []
         for i in range(3):
-            if re.match('-*\d+(\.\d+)*$', xyz_li[i]) is not None:
+            if re.match(r'-*\d+(\.\d+)*$', xyz_li[i]) is not None:
                 xyz.append(float(xyz_li[i]))
             else:
                 xyz.append(math.log2(3) if i == 0 else math.log2(5) if i == 1 else math.log2(7))
@@ -1349,7 +1349,7 @@ class _BlocklyHandler(_BlocklyBase):
                     ['finally:', 'else:'] and all([i not in code for i in ['elif', 'except', 'def', 'class']]) \
                     and not code.startswith('@'):
                 # 只有在studio执行blockly时或者SDK直接调用run_blockly_app时才会执行
-                code_indent = re.match('(\s*).*', code).group(1)
+                code_indent = re.match(r'(\s*).*', code).group(1)
                 self._append_main_code(code_indent + 'if not self.is_alive:', indent + 2)
                 self._append_main_code(code_indent + 'return', indent + 3)
             self._append_main_code(code, indent + 2)
@@ -1388,7 +1388,7 @@ class _BlocklyHandler(_BlocklyBase):
             return
         cmd_li = re.sub(' +', ' ', cmd_li)
         cmd_li = re.sub('\xa0', ' ', cmd_li)
-        cmd_li = re.sub('\s+', ' ', cmd_li)
+        cmd_li = re.sub(r'\s+', ' ', cmd_li)
         cmd_li = cmd_li.strip().split(' ')
         int_li = [int(da, 16) for da in cmd_li]
         self._append_main_code('code, ret = self._arm.getset_tgpio_modbus_data({}, host_id={})'.format(int_li, host_id), indent + 2)
@@ -1407,7 +1407,7 @@ class _BlocklyHandler(_BlocklyBase):
             return
         cmd_li = re.sub(' +', ' ', cmd_li)
         cmd_li = re.sub('\xa0', ' ', cmd_li)
-        cmd_li = re.sub('\s+', ' ', cmd_li)
+        cmd_li = re.sub(r'\s+', ' ', cmd_li)
         cmd_li = cmd_li.strip().split(' ')
         int_li = [int(da, 16) for da in cmd_li]
         self._append_main_code('code, ret = self._arm.getset_tgpio_modbus_data({}, host_id={}, '

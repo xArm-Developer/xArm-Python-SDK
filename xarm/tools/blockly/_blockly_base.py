@@ -198,7 +198,7 @@ class _BlocklyBase(_BlocklyNode):
             cmd_li = re.sub(',', ' ', cmd)
             cmd_li = re.sub(' +', ' ', cmd_li)
             cmd_li = re.sub('\xa0', ' ', cmd_li)
-            cmd_li = re.sub('\s+', ' ', cmd_li)
+            cmd_li = re.sub(r'\s+', ' ', cmd_li)
             is_run_cmd = ''.join(cmd_li.split()).isalnum()
             if not is_run_cmd:
                 return 'None'
@@ -213,7 +213,7 @@ class _BlocklyBase(_BlocklyNode):
             cmd_li = re.sub(',', ' ', cmd)
             cmd_li = re.sub(' +', ' ', cmd_li)
             cmd_li = re.sub('\xa0', ' ', cmd_li)
-            cmd_li = re.sub('\s+', ' ', cmd_li)
+            cmd_li = re.sub(r'\s+', ' ', cmd_li)
             is_run_cmd = ''.join(cmd_li.split()).isalnum()
             if not is_run_cmd:
                 return 'None'

@@ -1,6 +1,10 @@
 # xArm-Python-SDK Release Notes
 
 ## Update Summary
+- > ### 1.19.0
+  - Removed serial port connection support (breaking change); please use the controller IP address
+  - The `baudrate`/`timeout` parameters of `connect` are deprecated and ignored
+
 - > ### 1.18.15
   - Fixed Python 3.14 ctypes compatibility: added `_layout_ = "ms"` to packed structures, avoiding the `_pack_ without _layout_` deprecation warning
   - Blockly-to-Python: fixed invalid escape sequences in regex patterns and Windows paths, removing SyntaxWarning on Python 3.12+

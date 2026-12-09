@@ -33,11 +33,7 @@ if not hasattr(math, 'inf'):
 from .events import Events
 from ..core.config.x_config import XCONF
 from ..core.comm import SocketPort
-try:
-    from ..core.comm import SerialPort
-except:
-    SerialPort = None 
-from ..core.wrapper import UxbusCmdSer, UxbusCmdTcp
+from ..core.wrapper import UxbusCmdTcp
 from ..core.utils.log import logger, origin_logger
 from ..core.utils.bytes_data import BytesData
 from ..core.utils import crc16
@@ -56,14 +52,11 @@ print('SDK_VERSION: {}'.format(__version__))
 
 
 class Base(BaseObject, Events):
-    def __init__(self, port=None, is_radian=False, do_not_open=False, **kwargs):
+    def __init__(self, robot_ip=None, is_radian=False, do_not_open=False, **kwargs):
         if kwargs.get('init', False):
             super(Base, self).__init__()
-            self._port = port
+            self._robot_ip = kwargs.get('port', robot_ip)
             self._debug = kwargs.get('debug', False)
-            self._baudrate = kwargs.get('baudrate', XCONF.SerialConf.SERIAL_BAUD)
-            self._timeout = kwargs.get('timeout', None)
-            self._filters = kwargs.get('filters', None)
             self._enable_heartbeat = kwargs.get('enable_heartbeat', False)
             self._enable_report = kwargs.get('enable_report', True)
             self._report_type = kwargs.get('report_type', 'rich')
@@ -114,7 +107,6 @@ class Base(BaseObject, Events):
             self._rot_jerk = 2.3
             self._max_rot_acc = 2.7
 
-            self._stream_type = 'serial'
             self._stream = None
             self.arm_cmd = None
             self._stream_503 = None # 透传使用
@@ -520,7 +512,7 @@ class Base(BaseObject, Events):
                 if self.warn_code != 0:
                     self.clean_warn()
                 print('ROBOT_IP: {}, VERSION: v{}, PROTOCOL: {}, DETAIL: {}, TYPE1300: [{:d}, {:d}]'.format(
-                    self._port,
+                    self._robot_ip,
                     '{}.{}.{}'.format(self._major_version_number, self._minor_version_number, self._revision_version_number),
                     'V0' if self._is_old_protocol else 'V1', self._version, self._control_box_type_is_1300, self._arm_type_is_1300
                 ))
@@ -960,7 +952,7 @@ class Base(BaseObject, Events):
                 pass
     
     def connect_503(self):
-        self._stream_503 = SocketPort(self._port, XCONF.SocketConf.TCP_CONTROL_PORT + 1,
+        self._stream_503 = SocketPort(self._robot_ip, XCONF.SocketConf.TCP_CONTROL_PORT + 1,
             heartbeat=self._enable_heartbeat, buffer_size=XCONF.SocketConf.TCP_CONTROL_BUF_SIZE, forbid_uds=self._forbid_uds)
         if not self.connected_503:
             return -1
@@ -968,7 +960,7 @@ class Base(BaseObject, Events):
         self.arm_cmd_503.set_debug(self._debug)
         return 0
 
-    def connect(self, port=None, baudrate=None, timeout=None, axis=None, arm_type=None):
+    def connect(self, robot_ip=None, axis=None, arm_type=None, **kwargs):
         if self.connected:
             return
         if axis in [5, 6, 7]:
@@ -976,11 +968,18 @@ class Base(BaseObject, Events):
         if arm_type in [3, 5, 6, 7, 8, 9, 11]:
             self._arm_type = arm_type
         self._is_ready = True
-        self._port = port if port is not None else self._port
-        self._baudrate = baudrate if baudrate is not None else self._baudrate
-        self._timeout = timeout if timeout is not None else self._timeout
-        if not self._port:
-            raise Exception('can not connect to port/ip {}'.format(self._port))
+        robot_ip = kwargs.get('port', robot_ip)
+        self._robot_ip = robot_ip if robot_ip is not None else self._robot_ip
+        if not self._robot_ip:
+            raise Exception('can not connect to robot ip {}'.format(self._robot_ip))
+        if isinstance(self._robot_ip, bytes):
+            self._robot_ip = self._robot_ip.decode()
+        if not isinstance(self._robot_ip, str):
+            raise ValueError('Invalid robot ip: {}'.format(self._robot_ip))
+        if self._robot_ip != 'localhost' and not re.match(
+                r"^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$",
+                self._robot_ip):
+            raise ValueError('Serial connection is no longer supported, please use the controller IP address: {}'.format(self._robot_ip))
         if self._timed_comm_t is not None:
             try:
                 self._timed_comm_t_alive = False
@@ -991,90 +990,56 @@ class Base(BaseObject, Events):
         self._is_first_report = True
         self._first_report_over = False
         self._init()
-        if isinstance(self._port, (str, bytes)):
-            if self._port == 'localhost' or re.match(
-                    r"^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$",
-                    self._port):
-                self._stream = SocketPort(self._port, XCONF.SocketConf.TCP_CONTROL_PORT,
-                                          heartbeat=self._enable_heartbeat,
-                                          buffer_size=XCONF.SocketConf.TCP_CONTROL_BUF_SIZE, forbid_uds=self._forbid_uds, fb_que=self._feedback_que)
-                if not self.connected:
-                    raise Exception('connect socket failed')
+        self._stream = SocketPort(self._robot_ip, XCONF.SocketConf.TCP_CONTROL_PORT,
+                                  buffer_size=XCONF.SocketConf.TCP_CONTROL_BUF_SIZE, forbid_uds=self._forbid_uds, fb_que=self._feedback_que)
+        if not self.connected:
+            raise Exception('connect socket failed')
 
-                self._report_error_warn_changed_callback()
-                self._feedback_thread = threading.Thread(target=self._feedback_thread_handle, daemon=True)
-                self._feedback_thread.start()
+        self._report_error_warn_changed_callback()
+        self._feedback_thread = threading.Thread(target=self._feedback_thread_handle, daemon=True)
+        self._feedback_thread.start()
 
-                self.arm_cmd = UxbusCmdTcp(self._stream, set_feedback_key_tranid=self._set_feedback_key_tranid)
-                self.arm_cmd.set_protocol_identifier(2)
-                self._stream_type = 'socket'
+        self.arm_cmd = UxbusCmdTcp(self._stream, set_feedback_key_tranid=self._set_feedback_key_tranid)
+        self.arm_cmd.set_protocol_identifier(2)
 
-                try:
-                    if self._timed_comm:
-                        self._timed_comm_t = threading.Thread(target=self._timed_comm_thread, daemon=True)
-                        self._timed_comm_t.start()
-                except:
-                    pass
+        try:
+            if self._timed_comm:
+                self._timed_comm_t = threading.Thread(target=self._timed_comm_thread, daemon=True)
+                self._timed_comm_t.start()
+        except:
+            pass
 
-                self._stream_report = None
+        self._stream_report = None
 
-                try:
-                    self._connect_report()
-                except:
-                    self._stream_report = None
+        try:
+            self._connect_report()
+        except:
+            self._stream_report = None
 
-                if self._check_version(is_first=True) < 0:
-                    self.disconnect()
-                    raise Exception('failed to check version, close')
-                self._support_feedback = self.version_is_ge(2, 0, 102)
-                self.arm_cmd.set_debug(self._debug)
+        if self._check_version(is_first=True) < 0:
+            self.disconnect()
+            raise Exception('failed to check version, close')
+        self._support_feedback = self.version_is_ge(2, 0, 102)
+        self.arm_cmd.set_debug(self._debug)
 
-                if self._max_callback_thread_count < 0 and asyncio is not None:
-                    self._asyncio_loop = asyncio.new_event_loop()
-                    self._asyncio_loop_thread = threading.Thread(target=self._run_asyncio_loop, daemon=True)
-                    self._thread_manage.append(self._asyncio_loop_thread)
-                    self._asyncio_loop_thread.start()
-                elif self._max_callback_thread_count > 0 and ThreadPool is not None:
-                    self._pool = ThreadPool(self._max_callback_thread_count)
+        if self._max_callback_thread_count < 0 and asyncio is not None:
+            self._asyncio_loop = asyncio.new_event_loop()
+            self._asyncio_loop_thread = threading.Thread(target=self._run_asyncio_loop, daemon=True)
+            self._thread_manage.append(self._asyncio_loop_thread)
+            self._asyncio_loop_thread.start()
+        elif self._max_callback_thread_count > 0 and ThreadPool is not None:
+            self._pool = ThreadPool(self._max_callback_thread_count)
 
-                if self._stream.connected and self._enable_report:
-                    self._report_thread = threading.Thread(target=self._report_thread_handle, daemon=True)
-                    self._report_thread.start()
-                    self._thread_manage.append(self._report_thread)
+        if self._stream.connected and self._enable_report:
+            self._report_thread = threading.Thread(target=self._report_thread_handle, daemon=True)
+            self._report_thread.start()
+            self._thread_manage.append(self._report_thread)
 
-                self._report_connect_changed_callback()
-            else:
-                if SerialPort is None:
-                    raise Exception('serial module is not found, if you want to connect to xArm with serial, please `pip install pyserial>=3.4`')
-                self._stream = SerialPort(self._port)
-                if not self.connected:
-                    raise Exception('connect serial failed')
-                self._report_error_warn_changed_callback()
-
-                self.arm_cmd = UxbusCmdSer(self._stream)
-                self._stream_type = 'serial'
-
-                if self._max_callback_thread_count < 0 and asyncio is not None:
-                    self._asyncio_loop = asyncio.new_event_loop()
-                    self._asyncio_loop_thread = threading.Thread(target=self._run_asyncio_loop, daemon=True)
-                    self._thread_manage.append(self._asyncio_loop_thread)
-                    self._asyncio_loop_thread.start()
-                elif self._max_callback_thread_count > 0 and ThreadPool is not None:
-                    self._pool = ThreadPool(self._max_callback_thread_count)
-
-                if self._enable_report:
-                    self._report_thread = threading.Thread(target=self._auto_get_report_thread, daemon=True)
-                    self._report_thread.start()
-                    self._report_connect_changed_callback(True, True)
-                    self._thread_manage.append(self._report_thread)
-                else:
-                    self._report_connect_changed_callback(True, False)
-                self._check_version(is_first=True)
-                self.arm_cmd.set_debug(self._debug)
-            self.set_timeout(self._cmd_timeout)
-            if self._rewrite_modbus_baudrate_method:
-                setattr(self.arm_cmd, 'set_modbus_baudrate_old', self.arm_cmd.set_modbus_baudrate)
-                setattr(self.arm_cmd, 'set_modbus_baudrate', self._core_set_modbus_baudrate)
+        self._report_connect_changed_callback()
+        self.set_timeout(self._cmd_timeout)
+        if self._rewrite_modbus_baudrate_method:
+            setattr(self.arm_cmd, 'set_modbus_baudrate_old', self.arm_cmd.set_modbus_baudrate)
+            setattr(self.arm_cmd, 'set_modbus_baudrate', self._core_set_modbus_baudrate)
 
     if asyncio:
         def _run_asyncio_loop(self):
@@ -1202,19 +1167,19 @@ class Base(BaseObject, Events):
                 time.sleep(2)
             if self._report_type == 'real':
                 self._stream_report = SocketPort(
-                    self._port, XCONF.SocketConf.TCP_REPORT_REAL_PORT,
+                    self._robot_ip, XCONF.SocketConf.TCP_REPORT_REAL_PORT,
                     buffer_size=1024 if not self._is_old_protocol else 87,
                     forbid_uds=self._forbid_uds)
                 self.report_data = ReportDataStructure.create(XCONF.SocketConf.TCP_REPORT_REAL_PORT, is_radian=self._default_is_radian)
             elif self._report_type == 'normal':
                 self._stream_report = SocketPort(
-                    self._port, XCONF.SocketConf.TCP_REPORT_NORM_PORT,
+                    self._robot_ip, XCONF.SocketConf.TCP_REPORT_NORM_PORT,
                     buffer_size=XCONF.SocketConf.TCP_REPORT_NORMAL_BUF_SIZE if not self._is_old_protocol else 87,
                     forbid_uds=self._forbid_uds)
                 self.report_data = ReportDataStructure.create(XCONF.SocketConf.TCP_REPORT_NORM_PORT, is_radian=self._default_is_radian)
             else:
                 self._stream_report = SocketPort(
-                    self._port, XCONF.SocketConf.TCP_REPORT_RICH_PORT,
+                    self._robot_ip, XCONF.SocketConf.TCP_REPORT_RICH_PORT,
                     buffer_size=1024 if not self._is_old_protocol else 187,
                     forbid_uds=self._forbid_uds)
                 self.report_data = ReportDataStructure.create(XCONF.SocketConf.TCP_REPORT_RICH_PORT, is_radian=self._default_is_radian)
@@ -1978,58 +1943,6 @@ class Base(BaseObject, Events):
         except Exception as e:
             logger.error(e)
 
-    def _auto_get_report_thread(self):
-        logger.debug('get report thread start')
-        while self.connected:
-            try:
-                cmd_num = self._cmd_num
-                state = self._state
-                error_code = self._error_code
-                warn_code = self._warn_code
-
-                self.get_cmdnum()
-                time.sleep(0.01)
-                self.get_state()
-                time.sleep(0.01)
-                self.get_err_warn_code()
-                time.sleep(0.01)
-                self.get_servo_angle()
-                time.sleep(0.01)
-                self.get_position()
-
-                if self.state != 3 and (state == 3 or self._pause_cnts > 0):
-                    with self._pause_cond:
-                        self._pause_cond.notify_all() if hasattr(self._pause_cond, 'notify_all') else self._pause_cond.notifyAll()
-                if cmd_num != self._cmd_num:
-                    self._report_cmdnum_changed_callback()
-                if state != self._state:
-                    self._report_state_changed_callback()
-                if state in [4, 5]:
-                    # if self._is_ready:
-                    #     origin_logger.info('[report], xArm is not ready to move')
-                    self._sleep_finish_time = 0
-                    self._is_ready = False
-                else:
-                    # if not self._is_ready:
-                    #     origin_logger.info('[report], xArm is ready to move')
-                    self._is_ready = True
-                if error_code != self._error_code or warn_code != self._warn_code:
-                    self._report_error_warn_changed_callback()
-                elif not self._only_report_err_warn_changed and (self._error_code != 0 or self._warn_code != 0):
-                    self._report_error_warn_changed_callback()
-
-                self._report_location_callback()
-                self._report_callback()
-
-                if self._cmd_num >= self._max_cmd_num:
-                    time.sleep(1)
-                self._first_report_over = True
-                time.sleep(0.1)
-            except:
-                pass
-        self.disconnect()
-        logger.debug('get report thread stopped')
-
     def _sync_tcp(self, index=None):
         if not self._stream_report or not self._stream_report.connected:
             self.get_position()
@@ -2172,7 +2085,7 @@ class Base(BaseObject, Events):
             return 0 if code in [0, XCONF.UxbusState.ERR_CODE, XCONF.UxbusState.WAR_CODE, XCONF.UxbusState.STATE_NOT_READY] else code
 
     def _check_mode_is_correct(self, mode, timeout=1):
-        if self._enable_report and self._stream_type == 'socket':
+        if self._enable_report:
             cnt = int(10 * timeout)
             while cnt > 0 and self.mode != mode:
                 time.sleep(0.1)

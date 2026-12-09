@@ -1,4 +1,4 @@
-xArm-Python-SDK API Documentation (V1.18.4): class XArmAPI in module xarm.wrapper.xarm_api
+xArm-Python-SDK API Documentation (V1.19.0): class XArmAPI in module xarm.wrapper.xarm_api
 
 ## Table of Contents
 
@@ -945,7 +945,7 @@ xArm-Python-SDK API Documentation (V1.18.4): class XArmAPI in module xarm.wrappe
 ### __Methods__
 ****************************************
 
-#### def __\__init__\__(self, port=None, is_radian=False, do_not_open=False, **kwargs):
+#### def __\__init__\__(self, robot_ip=None, is_radian=False, do_not_open=False, **kwargs):
 
 > The API wrapper of xArm  
 > Note: Orientation of attitude angle  
@@ -953,7 +953,7 @@ xArm-Python-SDK API Documentation (V1.18.4): class XArmAPI in module xarm.wrappe
 > &ensp;&ensp;&ensp;&ensp;pitch: rotate around the Y axis  
 > &ensp;&ensp;&ensp;&ensp;yaw: rotate around the Z axis  
 >   
-> :param port: ip-address(such as '192.168.1.185')  
+> :param robot_ip: ip-address(such as '192.168.1.185')  
 > &ensp;&ensp;&ensp;&ensp;Note: this parameter is required if parameter do_not_open is False  
 > :param is_radian: set the default unit is radians or not, default is False  
 > &ensp;&ensp;&ensp;&ensp;Note: (aim of design)  
@@ -1001,10 +1001,7 @@ xArm-Python-SDK API Documentation (V1.18.4): class XArmAPI in module xarm.wrappe
 > &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;7. property: tcp_offset  
 > :param do_not_open: do not open, default is False, if true, you need to manually call the connect interface.  
 > :param kwargs: keyword parameters, generally do not need to set  
-> &ensp;&ensp;&ensp;&ensp;axis: number of axes, required only when using a serial port connection, default is 7  
-> &ensp;&ensp;&ensp;&ensp;baudrate: serial baudrate, invalid, reserved.  
-> &ensp;&ensp;&ensp;&ensp;timeout: serial timeout, invalid, reserved.  
-> &ensp;&ensp;&ensp;&ensp;filters: serial port filters, invalid, reserved.  
+> &ensp;&ensp;&ensp;&ensp;axis: number of axes, default is auto-detected (kept for compatibility)  
 > &ensp;&ensp;&ensp;&ensp;check_tcp_limit: check the tcp param value out of limit or not, default is False  
 > &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;&ensp;Note: only check the param roll/pitch/yaw of the interface `set_position`/`move_arc_lines`  
 > &ensp;&ensp;&ensp;&ensp;check_joint_limit: check the joint param value out of limit or not, default is True  
@@ -1202,14 +1199,14 @@ xArm-Python-SDK API Documentation (V1.18.4): class XArmAPI in module xarm.wrappe
 
 
 <a id="connect"></a>
-#### def __connect__(self, port=None, baudrate=None, timeout=None, axis=None, **kwargs):
+#### def __connect__(self, robot_ip=None, baudrate=None, timeout=None, axis=None, **kwargs):
 
 > Connect to xArm  
 >   
-> :param port: port name or the ip address, default is the value when initializing an instance  
-> :param baudrate: baudrate, only available in serial way, default is the value when initializing an instance  
-> :param timeout: timeout, only available in serial way, default is the value when initializing an instance  
-> :param axis: number of axes, required only when using a serial port connection, default is 7
+> :param robot_ip: ip address, default is the value when initializing an instance  
+> :param baudrate: deprecated, serial connection is no longer supported  
+> :param timeout: deprecated, serial connection is no longer supported  
+> :param axis: number of axes, default is auto-detected
 
 
 <a id="delete_blockly_app"></a>

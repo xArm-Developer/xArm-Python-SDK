@@ -23,10 +23,7 @@ class Record(Base):
 
     @xarm_is_connected(_type='get')
     def get_trajectories(self, ip=None):
-        if ip is None:
-            url = 'http://{}:18333/cmd'.format(self._port)
-        else:
-            url = 'http://{}:18333/cmd'.format(ip)
+        url = 'http://{}:18333/cmd'.format(ip if ip is not None else self._robot_ip)
         try:
             data = {'cmd': 'xarm_list_trajs'}
             req = request.Request(url, headers={'Content-Type': 'application/json'}, data=json.dumps(data).encode('utf-8'))

@@ -244,16 +244,6 @@ class XCONF(object):
             }
         }
 
-    class SerialConf:
-        SERIAL_BAUD = 2000000  # 921600
-        UXBUS_RXQUE_MAX = 10
-        UXBUS_DEF_FROMID = 0xAA
-        UXBUS_DEF_TOID = 0x55
-        UX2_HEX_PROTOCOL = 1
-        UX2_STR_PROTOCOL = 2
-        UX1_HEX_PROTOCOL = 3
-        UX1_STR_PROTOCOL = 4
-
     class SocketConf:
         TCP_CONTROL_PORT = 502
         TCP_REPORT_RT_PORT = 30000

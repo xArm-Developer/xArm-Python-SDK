@@ -7,12 +7,13 @@
 # Author: Vinman <vinman.wen@ufactory.cc> <vinman.cub@gmail.com>
 
 import math
+import warnings
 from functools import partial
 from ..x3 import XArm, Studio
 
 
 class XArmAPI(object):
-    def __init__(self, port=None, is_radian=False, do_not_open=False, **kwargs):
+    def __init__(self, robot_ip=None, is_radian=False, do_not_open=False, **kwargs):
         """
         The API wrapper of xArm
         Note: Orientation of attitude angle
@@ -20,7 +21,7 @@ class XArmAPI(object):
             pitch: rotate around the Y axis
             yaw: rotate around the Z axis
 
-        :param port: ip-address(such as '192.168.1.185')
+        :param robot_ip: ip-address(such as '192.168.1.185')
             Note: this parameter is required if parameter do_not_open is False
         :param is_radian: set the default unit is radians or not, default is False
             Note: (aim of design)
@@ -68,10 +69,7 @@ class XArmAPI(object):
                     7. property: tcp_offset
         :param do_not_open: do not open, default is False, if true, you need to manually call the connect interface.
         :param kwargs: keyword parameters, generally do not need to set
-            axis: number of axes, required only when using a serial port connection, default is 7
-            baudrate: serial baudrate, invalid, reserved.
-            timeout: serial timeout, invalid, reserved.
-            filters: serial port filters, invalid, reserved.
+            axis: number of axes, default is auto-detected (kept for compatibility)
             check_tcp_limit: check the tcp param value out of limit or not, default is False
                 Note: only check the param roll/pitch/yaw of the interface `set_position`/`move_arc_lines`
             check_joint_limit: check the joint param value out of limit or not, default is True
@@ -82,13 +80,18 @@ class XArmAPI(object):
             check_is_ready: check if the arm is ready to move or not, default is True
                 Note: only available if firmware_version < 1.5.20
         """
+        if any(key in kwargs for key in ('baudrate', 'timeout', 'filters')):
+            warnings.warn(
+                'Serial connection support has been removed; baudrate/timeout/filters are ignored. '
+                'Please use the controller IP address.',
+                DeprecationWarning, stacklevel=2)
         self._is_radian = is_radian
-        self._arm = XArm(port=port,
+        self._arm = XArm(robot_ip=robot_ip,
                          is_radian=is_radian,
                          do_not_open=do_not_open,
                          instance=self,
                          **kwargs)
-        self._studio = Studio(port, True)
+        self._studio = Studio(robot_ip, True)
         self.__attr_alias_map = {
             'get_ik': self.get_inverse_kinematics,
             'get_fk': self.get_forward_kinematics,
@@ -772,16 +775,21 @@ class XArmAPI(object):
         """
         return self._arm.ft_raw_force
 
-    def connect(self, port=None, baudrate=None, timeout=None, axis=None, **kwargs):
+    def connect(self, robot_ip=None, baudrate=None, timeout=None, axis=None, **kwargs):
         """
         Connect to xArm
 
-        :param port: port name or the ip address, default is the value when initializing an instance
-        :param baudrate: baudrate, only available in serial way, default is the value when initializing an instance
-        :param timeout: timeout, only available in serial way, default is the value when initializing an instance
-        :param axis: number of axes, required only when using a serial port connection, default is 7
+        :param robot_ip: ip address, default is the value when initializing an instance
+        :param baudrate: deprecated, serial connection is no longer supported
+        :param timeout: deprecated, serial connection is no longer supported
+        :param axis: number of axes, default is auto-detected
         """
-        self._arm.connect(port=port, baudrate=baudrate, timeout=timeout, axis=axis, **kwargs)
+        if baudrate is not None or timeout is not None:
+            warnings.warn(
+                'Serial connection support has been removed; baudrate/timeout are ignored. '
+                'Please use the controller IP address.',
+                DeprecationWarning, stacklevel=2)
+        self._arm.connect(robot_ip=robot_ip, axis=axis, **kwargs)
 
     def disconnect(self):
         """

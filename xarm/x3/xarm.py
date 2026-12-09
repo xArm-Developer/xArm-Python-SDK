@@ -42,14 +42,14 @@ gcode_p = GcodeParser()
 
 class XArm(Gripper, Servo, Record, RobotIQ, BaseBoard, LinearMotor, FtSensor, ModbusTcp):
 
-    def __init__(self, port=None, is_radian=False, do_not_open=False, instance=None, **kwargs):
+    def __init__(self, robot_ip=None, is_radian=False, do_not_open=False, instance=None, **kwargs):
         super(XArm, self).__init__()
         kwargs['init'] = True
         self._api_instance = instance
-        Base.__init__(self, port, is_radian, do_not_open, **kwargs)
+        Base.__init__(self, robot_ip, is_radian, do_not_open, **kwargs)
 
     def _is_out_of_tcp_range(self, value, i):
-        if not self._check_tcp_limit or self._stream_type != 'socket' or not self._enable_report or value == math.inf:
+        if not self._check_tcp_limit or not self._enable_report or value == math.inf:
             return False
         tcp_range = XCONF.Robot.TCP_LIMITS.get(self.axis).get(self.device_type, [])
         if 2 < i < len(tcp_range):  # only limit rotate
@@ -66,7 +66,7 @@ class XArm(Gripper, Servo, Record, RobotIQ, BaseBoard, LinearMotor, FtSensor, Mo
         return False
 
     def _is_out_of_joint_range(self, angle, i):
-        if not self._check_joint_limit or self._stream_type != 'socket' or not self._enable_report or angle == math.inf:
+        if not self._check_joint_limit or not self._enable_report or angle == math.inf:
             return False
         device_type = int('{}1305'.format(self.axis)) if self.sn and int(self.sn[2:6]) >= 1305 and int(self.sn[2:6]) < 8500 else self.device_type
         joint_limit = XCONF.Robot.JOINT_LIMITS.get(self.axis).get(device_type, [])
@@ -834,7 +834,7 @@ class XArm(Gripper, Servo, Record, RobotIQ, BaseBoard, LinearMotor, FtSensor, Mo
     def reset(self, speed=None, mvacc=None, mvtime=None, is_radian=None, wait=False, timeout=None):
         logger.info('reset--begin')
         is_radian = self._default_is_radian if is_radian is None else is_radian
-        if not self._enable_report or self._stream_type != 'socket':
+        if not self._enable_report:
             self.get_err_warn_code()
             self.get_state()
         if self._warn_code != 0:
@@ -1882,7 +1882,7 @@ class XArm(Gripper, Servo, Record, RobotIQ, BaseBoard, LinearMotor, FtSensor, Mo
     @xarm_is_connected(_type='get')
     def get_trans_id(self):
         return self.arm_cmd.get_trans_id()
-        
+
     @xarm_is_connected(_type='set')
     def run_gcode_app(self, path=None, **kwargs):
         sock = None
@@ -1897,7 +1897,7 @@ class XArm(Gripper, Servo, Record, RobotIQ, BaseBoard, LinearMotor, FtSensor, Mo
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.setblocking(True)
             sock.settimeout(10)
-            sock.connect((self._port, 504))
+            sock.connect((self._robot_ip, 504))
             with open(path, 'r') as f:
                 datas = f.read()
                 lines = datas.split('\n')

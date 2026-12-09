@@ -9,7 +9,7 @@
 import time
 import queue
 import socket
-import select
+# import select
 import threading
 from ..utils.log import logger
 from ..utils.bytes_data import BytesData
@@ -254,7 +254,6 @@ class Port(threading.Thread):
         self.alive = True
         logger.debug('[{}] recv thread start'.format(self.port_type))
         is_main_tcp = self.port_type == 'main-socket'
-        is_main_serial = self.port_type == 'main-serial'
         try:
             failed_read_count = 0
             buffer = b''
@@ -282,9 +281,6 @@ class Port(threading.Thread):
                         rx_data = buffer[:length]
                         buffer = buffer[length:]
                         self.rx_parse.put(rx_data)
-                elif is_main_serial:
-                    rx_data = self.com_read(self.com.in_waiting or self.buffer_size)
-                    self.rx_parse.put(rx_data)
                 else:
                     break
                 failed_read_count = 0

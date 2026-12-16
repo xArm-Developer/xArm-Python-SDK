@@ -52,8 +52,6 @@ from ..version import __version__
 controller_error_keys = ControllerErrorCodeMap.keys()
 controller_warn_keys = ControllerWarnCodeMap.keys()
 
-print('SDK_VERSION: {}'.format(__version__))
-
 
 class Base(BaseObject, Events):
     def __init__(self, port=None, is_radian=False, do_not_open=False, **kwargs):
@@ -277,6 +275,8 @@ class Base(BaseObject, Events):
             self.rh56_finger_force = [0, 0, 0, 0, 0, 0]
 
             self.report_data = None
+
+            origin_logger.info('SDK_VERSION: {}'.format(__version__))
 
             if not do_not_open:
                 self.connect()
@@ -519,14 +519,14 @@ class Base(BaseObject, Events):
                         count -= 1
                 if self.warn_code != 0:
                     self.clean_warn()
-                print('ROBOT_IP: {}, VERSION: v{}, PROTOCOL: {}, DETAIL: {}, TYPE1300: [{:d}, {:d}]'.format(
+                origin_logger.info('ROBOT_IP: {}, VERSION: v{}, PROTOCOL: {}, DETAIL: {}, TYPE1300: [{:d}, {:d}]'.format(
                     self._port,
                     '{}.{}.{}'.format(self._major_version_number, self._minor_version_number, self._revision_version_number),
                     'V0' if self._is_old_protocol else 'V1', self._version, self._control_box_type_is_1300, self._arm_type_is_1300
                 ))
             return 0
         except Exception as e:
-            print('compare_time: {}, {}'.format(self._version, e))
+            origin_logger.error('compare_time: {}, {}'.format(self._version, e))
             return -1
 
     @property
@@ -1351,7 +1351,8 @@ class Base(BaseObject, Events):
                     size = BytesData.to_u32(recv_data)
                     if self._is_old_protocol and size > 256:
                         self._is_old_protocol = False
-                    self.report_data.update(recv_data)
+                    if not self._is_old_protocol:
+                        self.report_data.update(recv_data)
                     self._handle_report_data(recv_data)
                 # else:
                 #     if self.connected:

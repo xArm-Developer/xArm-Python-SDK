@@ -36,6 +36,7 @@ try:
         author_email='vinman.wen@ufactory.cc',
         description='Python SDK for UFACTORY robotic arm 850, xArm 5/6/7, and Lite6.',
         long_description=long_description,
+        long_description_content_type='text/x-rst',
         url='https://github.com/xArm-Developer/xArm-Python-SDK',
         packages=find_packages(),
         install_requires=requirements,

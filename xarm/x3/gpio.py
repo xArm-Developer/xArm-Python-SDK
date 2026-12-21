@@ -117,7 +117,16 @@ class GPIO(Base):
             if self.is_lite6 or self.is_850:
                 ret2 = self.arm_cmd.tgpio_addr_r16(0x0A12)
                 ret1.insert(3, ret2[1])
-            return ret1[0] or ret2[0], ret1[1:4] if self.is_lite6 else ret1[1:] if self.is_850 or int(self.sn[2:6]) >= 1305 else ret1[1:3]
+            sn_series = self._get_sn_series_num()
+            has_extended_io = self.is_850 or (
+                sn_series is not None and sn_series >= 1305
+            )
+            states = (
+                ret1[1:4]
+                if self.is_lite6
+                else ret1[1:] if has_extended_io else ret1[1:3]
+            )
+            return ret1[0] or ret2[0], states
     
     @xarm_is_connected(_type='get')
     def get_tgpio_output_digital(self, ionum=None):

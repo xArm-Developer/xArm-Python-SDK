@@ -591,6 +591,14 @@ class Base(BaseObject, Events):
     @property
     def sn(self):
         return self._robot_sn
+
+    def _get_sn_series_num(self):
+        """Return the 4-digit series number from the robot SN, or None."""
+        if isinstance(self.sn, str) and len(self.sn) >= 6:
+            series = self.sn[2:6]
+            if series.isdecimal():
+                return int(series)
+        return None
     
     @property
     def control_box_sn(self):

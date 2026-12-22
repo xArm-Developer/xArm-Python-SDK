@@ -216,12 +216,16 @@ class BlocklyTool(_BlocklyHandler):
         if self._define_is_prime_func:
             self._append_main_init_code('    @staticmethod')
             self._append_main_init_code('    def is_prime(n):')
-            self._append_main_init_code('        def _is_prime()')
-            self._append_main_init_code('            for i in range(6, int(math.sqrt(n) + 1), 6):')
-            self._append_main_init_code('                if n % (i - 1) == 0 or n % (i + 1) == 0:')
-            self._append_main_init_code('                    return False')
+            self._append_main_init_code('        if n == 2 or n == 3:')
             self._append_main_init_code('            return True')
-            self._append_main_init_code('        return n == 2 or n == 3 or (n > 1 and n % 2 != 0 and n % 3 != 0 and _is_prime())\n')
+            self._append_main_init_code('        if n <= 1 or n % 2 == 0 or n % 3 == 0:')
+            self._append_main_init_code('            return False')
+            self._append_main_init_code('        i = 5')
+            self._append_main_init_code('        while i * i <= n:')
+            self._append_main_init_code('            if n % i == 0 or n % (i + 2) == 0:')
+            self._append_main_init_code('                return False')
+            self._append_main_init_code('            i += 6')
+            self._append_main_init_code('        return True\n')
     
     def __define_cgpio_digitals_is_matchs_bin_func(self):
         # Define Funciton: cgpio_digitals_is_matchs_bin

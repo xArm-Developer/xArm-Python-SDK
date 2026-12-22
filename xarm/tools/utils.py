@@ -5,7 +5,6 @@
 # All rights reserved.
 #
 # Author: Vinman <vinman.wen@ufactory.cc> <vinman.cub@gmail.com>
-import math
 import time
 import sys
 import traceback
@@ -27,10 +26,14 @@ def pprint(*args, **kwargs):
 
 
 def is_prime(n):
-    def _is_prime():
-        for i in range(6, int(math.sqrt(n) + 1), 6):
-            if n % (i - 1) == 0 or n % (i + 1) == 0:
-                return False
+    if n == 2 or n == 3:
         return True
-    return n == 2 or n == 3 or (n > 1 and n % 2 != 0 and n % 3 != 0 and _is_prime())
+    if n <= 1 or n % 2 == 0 or n % 3 == 0:
+        return False
+    i = 5
+    while i * i <= n:
+        if n % i == 0 or n % (i + 2) == 0:
+            return False
+        i += 6
+    return True
 

@@ -65,10 +65,17 @@ class XArm(Gripper, Servo, Record, RobotIQ, BaseBoard, LinearMotor, FtSensor, Mo
                 return True
         return False
 
+    def _get_joint_limit_device_type(self):
+        """Return the device type used to look up joint limits."""
+        sn_series = self._get_sn_series_num()
+        if sn_series is not None and 1305 <= sn_series < 8500:
+            return int('{}1305'.format(self.axis))
+        return self.device_type
+
     def _is_out_of_joint_range(self, angle, i):
         if not self._check_joint_limit or not self._enable_report or angle == math.inf:
             return False
-        device_type = int('{}1305'.format(self.axis)) if self.sn and int(self.sn[2:6]) >= 1305 and int(self.sn[2:6]) < 8500 else self.device_type
+        device_type = self._get_joint_limit_device_type()
         joint_limit = XCONF.Robot.JOINT_LIMITS.get(self.axis).get(device_type, [])
         if i < len(joint_limit):
             angle_range = joint_limit[i]
@@ -769,7 +776,7 @@ class XArm(Gripper, Servo, Record, RobotIQ, BaseBoard, LinearMotor, FtSensor, Mo
             # limits = list(map(lambda x: round(math.radians(x), 3), limits))
 
         for i in range(self.axis):
-            device_type = int('{}1305'.format(self.axis)) if self.sn and int(self.sn[2:6]) >= 1305 and int(self.sn[2:6]) < 8500 else self.device_type
+            device_type = self._get_joint_limit_device_type()
             joint_limit = XCONF.Robot.JOINT_LIMITS.get(self.axis).get(device_type, [])
             if i < len(joint_limit):
                 angle_range = joint_limit[i]

@@ -49,6 +49,8 @@ from .report import ReportDataStructure
 from ..tools.threads import ThreadManage
 from ..version import __version__
 
+_sdk_version_logged = False
+
 controller_error_keys = ControllerErrorCodeMap.keys()
 controller_warn_keys = ControllerWarnCodeMap.keys()
 
@@ -276,8 +278,6 @@ class Base(BaseObject, Events):
 
             self.report_data = None
 
-            origin_logger.info('SDK_VERSION: {}'.format(__version__))
-
             if not do_not_open:
                 self.connect()
 
@@ -487,8 +487,10 @@ class Base(BaseObject, Events):
                     self._robot_sn = xarm_sn
                     self._control_box_sn = ac_version.strip()
 
-                    self._arm_type_is_1300 = int(xarm_sn[2:6]) >= 1300 if xarm_sn[2:6].isdigit() else False
-                    self._control_box_type_is_1300 = int(ac_version[2:6]) >= 1300 if ac_version[2:6].isdigit() else False
+                    robot_series = self._parse_sn_series_num(self._robot_sn)
+                    control_box_series = self._parse_sn_series_num(self._control_box_sn)
+                    self._arm_type_is_1300 = robot_series is not None and robot_series >= 1300
+                    self._control_box_type_is_1300 = control_box_series is not None and control_box_series >= 1300
                 else:
                     pattern = re.compile(r'.*[vV]*(\d+)\.(\d+)\.(\d+).*')
                     m = re.match(pattern, self._version)
@@ -592,13 +594,18 @@ class Base(BaseObject, Events):
     def sn(self):
         return self._robot_sn
 
-    def _get_sn_series_num(self):
-        """Return the 4-digit series number from the robot SN, or None."""
-        if isinstance(self.sn, str) and len(self.sn) >= 6:
-            series = self.sn[2:6]
+    @staticmethod
+    def _parse_sn_series_num(sn):
+        """Return the 4-digit series number from a SN, or None."""
+        if isinstance(sn, str) and len(sn) >= 6:
+            series = sn[2:6]
             if series.isdecimal():
                 return int(series)
         return None
+
+    def _get_sn_series_num(self):
+        """Return the 4-digit series number from the robot SN, or None."""
+        return self._parse_sn_series_num(self.sn)
     
     @property
     def control_box_sn(self):
@@ -977,8 +984,12 @@ class Base(BaseObject, Events):
         return 0
 
     def connect(self, port=None, baudrate=None, timeout=None, axis=None, arm_type=None):
+        global _sdk_version_logged
         if self.connected:
             return
+        if not _sdk_version_logged:
+            origin_logger.info('SDK_VERSION: {}'.format(__version__))
+            _sdk_version_logged = True
         if axis in [5, 6, 7]:
             self._arm_axis = axis
         if arm_type in [3, 5, 6, 7, 8, 9, 11]:
@@ -2209,8 +2220,10 @@ class Base(BaseObject, Events):
             self._robot_sn = robot_sn[:split_inx]
             control_box_sn = robot_sn[split_inx+1:]
             self._control_box_sn = control_box_sn[:control_box_sn.find('\0')].strip()
-            self._arm_type_is_1300 = int(self._robot_sn[2:6]) >= 1300 if self._robot_sn[2:6].isdigit() else False
-            self._control_box_type_is_1300 = int(self._control_box_sn[2:6]) >= 1300 if self._control_box_sn[2:6].isdigit() else False
+            robot_series = self._parse_sn_series_num(self._robot_sn)
+            control_box_series = self._parse_sn_series_num(self._control_box_sn)
+            self._arm_type_is_1300 = robot_series is not None and robot_series >= 1300
+            self._control_box_type_is_1300 = control_box_series is not None and control_box_series >= 1300
         return ret[0], self._robot_sn
 
     @xarm_is_connected(_type='get')

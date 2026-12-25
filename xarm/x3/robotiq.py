@@ -92,7 +92,7 @@ class RobotIQ(Base):
                 return code, 0
         if self.check_is_simulation_robot():
             return 0, 0
-        check_baud = no_check and kwargs.get('check_baud', True)
+        check_baud = not no_check and kwargs.get('check_baud', True)
         if not no_check and kwargs.get('auto_enable', kwargs.get('check_enable', True)) and not self.robotiq_is_activated:
             self.robotiq_reset(check_baud=check_baud)
             self.robotiq_set_activate(wait=True, check_baud=check_baud)

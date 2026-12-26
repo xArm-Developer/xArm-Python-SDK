@@ -944,7 +944,7 @@ class Gripper(GPIO):
         if code != 0:
             return code, pulse
         pos = math.sin(math.radians(pulse / 18.28 - 8.33)) * 110 + 16
-        return code, int(pos)
+        return code, int(round(pos))
     
     @xarm_is_connected(_type='get')
     @xarm_is_not_simulation_mode(ret=(0, 0))

@@ -429,7 +429,7 @@ class Gripper(GPIO):
         if check_err:
             _, err = self._get_modbus_gripper_err_code()
             if self._gripper_error_code != 0:
-                return APIState.END_EFFECTOR_HAS_FAULT
+                return APIState.END_EFFECTOR_HAS_FAULT, None
             if ret[0] != 0 or len(ret) <= 1:
                 return ret[0], None
             elif _ == 0 and err == 0:

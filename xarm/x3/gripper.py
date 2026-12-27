@@ -429,7 +429,7 @@ class Gripper(GPIO):
         if check_err:
             _, err = self._get_modbus_gripper_err_code()
             if self._gripper_error_code != 0:
-                return APIState.END_EFFECTOR_HAS_FAULT
+                return APIState.END_EFFECTOR_HAS_FAULT, None
             if ret[0] != 0 or len(ret) <= 1:
                 return ret[0], None
             elif _ == 0 and err == 0:
@@ -944,7 +944,7 @@ class Gripper(GPIO):
         if code != 0:
             return code, pulse
         pos = math.sin(math.radians(pulse / 18.28 - 8.33)) * 110 + 16
-        return code, int(pos)
+        return code, int(round(pos))
     
     @xarm_is_connected(_type='get')
     @xarm_is_not_simulation_mode(ret=(0, 0))

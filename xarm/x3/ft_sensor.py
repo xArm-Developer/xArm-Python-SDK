@@ -390,15 +390,16 @@ class FtSensor(Base):
         self.log_api_info('API -> set_ft_sensor_load_offset -> code={}, iden_result_list={}'.format(ret[0], iden_result_list), code=ret[0])
         ret[0] = self._check_code(ret[0])
         if ret[0] == 0 and association_setting_tcp_load:
+            # iden_result_list centroid is in mm; set_tcp_load expects center_of_gravity in mm
             m = kwargs.get('m', 0.270)  # 0.325
             x = kwargs.get('x', -17)
             y = kwargs.get('y', 9)
             z = kwargs.get('z', 11.8)
-            weight = params[0] + m
+            weight = iden_result_list[0] + m
             center_of_gravity = [
-                (m * x + params[0] * params[1]) / weight,
-                (m * y + params[0] * params[2]) / weight,
-                (m * z + params[0] * (32 + params[3])) / weight
+                (m * x + iden_result_list[0] * iden_result_list[1]) / weight,
+                (m * y + iden_result_list[0] * iden_result_list[2]) / weight,
+                (m * z + iden_result_list[0] * (32 + iden_result_list[3])) / weight
             ]
             self.set_state(0)
             return self.set_tcp_load(weight, center_of_gravity)

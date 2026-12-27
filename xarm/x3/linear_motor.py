@@ -145,7 +145,8 @@ class LinearMotor(GPIO):
         if ret[0] == 0 and wait:
             ret[0] = self.__wait_linear_motor_back_origin(timeout)
         if auto_enable:
-            ret[0] = self.set_linear_motor_enable(True)
+            code = self.set_linear_motor_enable(True)
+            ret[0] = ret[0] or code
         return ret[0] if self.linear_motor_error_code == 0 else APIState.LINEAR_MOTOR_HAS_FAULT
 
     @xarm_is_connected(_type='set')

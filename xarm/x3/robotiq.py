@@ -92,7 +92,7 @@ class RobotIQ(Base):
                 return code, 0
         if self.check_is_simulation_robot():
             return 0, 0
-        check_baud = no_check and kwargs.get('check_baud', True)
+        check_baud = not no_check and kwargs.get('check_baud', True)
         if not no_check and kwargs.get('auto_enable', kwargs.get('check_enable', True)) and not self.robotiq_is_activated:
             self.robotiq_reset(check_baud=check_baud)
             self.robotiq_set_activate(wait=True, check_baud=check_baud)
@@ -200,7 +200,7 @@ class RobotIQ(Base):
                 gSTA = self._robotiq_status['gSTA']
                 gOBJ = self._robotiq_status['gOBJ']
                 code = APIState.END_EFFECTOR_HAS_FAULT if gFLT != 0 and not (gFLT == 5 and gSTA == 1) \
-                    else 0 if (check_detected and (gOBJ == 1 or gOBJ == 2)) or (gOBJ == 1 or gOBJ == 2 or gOBJ == 3) \
+                    else 0 if gOBJ == 1 or gOBJ == 2 or (gOBJ == 3 and not check_detected) \
                     else code
             else:
                 code = APIState.NOT_CONNECTED if _ == APIState.NOT_CONNECTED else APIState.CHECK_FAILED if failed_cnt > 10 else code

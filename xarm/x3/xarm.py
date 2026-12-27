@@ -49,6 +49,9 @@ class XArm(Gripper, Servo, Record, RobotIQ, BaseBoard, LinearMotor, FtSensor, Mo
         Base.__init__(self, port, is_radian, do_not_open, **kwargs)
 
     def _is_out_of_tcp_range(self, value, i):
+        if math.isnan(value):  # never a valid target, even if the limit check is off
+            self.log_api_info('API -> set_position -> out_of_tcp_range -> code={}, i={} value={}'.format(APIState.OUT_OF_RANGE, i, value), code=APIState.OUT_OF_RANGE)
+            return True
         if not self._check_tcp_limit or self._stream_type != 'socket' or not self._enable_report or value == math.inf:
             return False
         tcp_range = XCONF.Robot.TCP_LIMITS.get(self.axis).get(self.device_type, [])
@@ -73,6 +76,9 @@ class XArm(Gripper, Servo, Record, RobotIQ, BaseBoard, LinearMotor, FtSensor, Mo
         return self.device_type
 
     def _is_out_of_joint_range(self, angle, i):
+        if math.isnan(angle):  # never a valid target, even if the limit check is off
+            self.log_api_info('API -> set_servo_angle -> out_of_joint_range -> code={}, i={} value={}'.format(APIState.OUT_OF_RANGE, i, angle), code=APIState.OUT_OF_RANGE)
+            return True
         if not self._check_joint_limit or self._stream_type != 'socket' or not self._enable_report or angle == math.inf:
             return False
         device_type = self._get_joint_limit_device_type()
@@ -151,8 +157,8 @@ class XArm(Gripper, Servo, Record, RobotIQ, BaseBoard, LinearMotor, FtSensor, Mo
             (math.inf if self.version_is_ge(2, 4, 101) else self._last_position[5]) if yaw is None else to_radian(yaw, is_radian),
         ]
         motion_type = kwargs.get('motion_type', False)
-        for i in range(3):
-            if self._is_out_of_tcp_range(tcp_pos[i+3], i + 3):
+        for i in range(6):
+            if self._is_out_of_tcp_range(tcp_pos[i], i):
                 return APIState.OUT_OF_RANGE
         if kwargs.get('check', False):
             _, limit = self.is_tcp_limit(tcp_pos, True)

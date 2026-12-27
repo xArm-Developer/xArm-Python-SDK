@@ -200,7 +200,7 @@ class RobotIQ(Base):
                 gSTA = self._robotiq_status['gSTA']
                 gOBJ = self._robotiq_status['gOBJ']
                 code = APIState.END_EFFECTOR_HAS_FAULT if gFLT != 0 and not (gFLT == 5 and gSTA == 1) \
-                    else 0 if (check_detected and (gOBJ == 1 or gOBJ == 2)) or (gOBJ == 1 or gOBJ == 2 or gOBJ == 3) \
+                    else 0 if gOBJ == 1 or gOBJ == 2 or (gOBJ == 3 and not check_detected) \
                     else code
             else:
                 code = APIState.NOT_CONNECTED if _ == APIState.NOT_CONNECTED else APIState.CHECK_FAILED if failed_cnt > 10 else code

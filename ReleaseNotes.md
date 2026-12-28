@@ -5,6 +5,14 @@
   - Removed serial port connection support (breaking change); please use the controller IP address
   - The `baudrate`/`timeout` parameters of `connect` are deprecated and ignored
 
+- > ### 1.18.21
+  - Report data: sanitize `world_offset`, `tcp_load` and `gravity_direction` with the previous value on NaN/Inf and continue updating `world_offset` during controller errors
+  - Report data: fixed the fallback for invalid `pose_aa` values to use the previous axis-angle instead of the TCP position, and keep the whole pose unchanged during controller error codes 1-17
+  - Report data: mark the first report complete only after the full frame is parsed and reset the flags on reconnect
+  - Pose/joint query APIs return `APIState.HAS_ERROR` and keep cached values instead of updating them during emergency stop or servo errors
+  - Refresh controller error/warn codes when reading `error_code`/`warn_code` in `real` report mode
+  - Pass `check_baud` through to the version check in `get_bio_gripper_g2_position`
+
 - > ### 1.18.20
   - Fixed SN series parsing for empty or non-numeric SNs to avoid exceptions in joint-limit, tool IO and version checks
   - Log `SDK_VERSION` once per process before connecting so the version is visible even when connection fails

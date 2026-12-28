@@ -874,7 +874,7 @@ class Gripper(GPIO):
     @xarm_is_connected(_type='get')
     @xarm_is_not_simulation_mode(ret=(0, 0))
     def get_bio_gripper_g2_position(self, check_baud=True):
-        self.__check_bio_gripper_version()
+        self.__check_bio_gripper_version(check_baud=check_baud)
         code, ret = self.get_bio_gripper_register(address=(0x0702 if self._bio_gripper_version == 2 else 0x0700), number_of_registers=2, check_baud=check_baud)
         bio_position = BytesData.to_s32(ret[3:])
         # # bio_position = (ret[-4] * 256**3 + ret[-3] * 256**2 + ret[-2] * 256 + ret[-1]) if code == 0 else -1

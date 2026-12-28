@@ -736,13 +736,13 @@ class Base(BaseObject, Events):
 
     @property
     def error_code(self):
-        if not self._enable_report:
+        if not self._enable_report or self._report_type == 'real':
             self.get_err_warn_code()
         return self._error_code
 
     @property
     def warn_code(self):
-        if not self._enable_report:
+        if not self._enable_report or self._report_type == 'real':
             self.get_err_warn_code()
         return self._warn_code
 
@@ -1163,6 +1163,8 @@ class Base(BaseObject, Events):
             except:
                 pass
         self._is_ready = False
+        self._is_first_report = True
+        self._first_report_over = False
         try:
             self._stream.join()
         except:
@@ -1213,6 +1215,8 @@ class Base(BaseObject, Events):
 
     def _connect_report(self):
         if self._enable_report:
+            self._is_first_report = True
+            self._first_report_over = False
             if self._stream_report:
                 try:
                     self._stream_report.close()
@@ -1458,7 +1462,6 @@ class Base(BaseObject, Events):
                     self._is_ready = True
             else:
                 self._is_ready = False
-            self._is_first_report = False
             if not self._is_ready:
                 self._sleep_finish_time = 0
 
@@ -1535,6 +1538,7 @@ class Base(BaseObject, Events):
             if not self._is_sync and self._error_code == 0 and self._state not in [4, 5, 6]:
                 self._sync()
                 self._is_sync = True
+            return True
 
         def __handle_report_rich_old(rx_data):
             __handle_report_normal_old(rx_data)
@@ -1586,7 +1590,7 @@ class Base(BaseObject, Events):
             # print('rot_jerk: {}, mac_acc: {}'.format(self._rot_jerk, self._max_rot_acc))
 
             sv3_msg = BytesData.to_u16_list(rx_data[171:187], 8)
-            self._first_report_over = True
+            return True
 
         def __handle_report_real(rx_data):
             state, mode = rx_data[4] & 0x0F, rx_data[4] >> 4
@@ -1630,6 +1634,7 @@ class Base(BaseObject, Events):
                 # FT_SENSOR
                 self._ft_ext_force = BytesData.to_fp32_list(rx_data[87:111], 6)
                 self._ft_raw_force = BytesData.to_fp32_list(rx_data[111:135], 6)
+            return True
 
         def __handle_report_normal(rx_data):
             report_time = time.monotonic()
@@ -1664,8 +1669,11 @@ class Base(BaseObject, Events):
                     length, data_len,
                     state, mode, collis_sens, teach_sens, error_code, warn_code
                 ))
-                return
-            self._gravity_direction = BytesData.to_fp32_list(rx_data[133:3*4 + 133], 3)
+                return False
+            gravity_direction = BytesData.to_fp32_list(rx_data[133:3*4 + 133], 3)
+            for i in range(len(gravity_direction)):
+                gravity_direction[i] = filter_invalid_number(gravity_direction[i], 6, default=self._gravity_direction[i])
+            self._gravity_direction = gravity_direction
 
             reset_tgpio_modbus_params = False
             reset_control_box_modbus_params = False
@@ -1771,7 +1779,6 @@ class Base(BaseObject, Events):
                     self._is_ready = True
             else:
                 self._is_ready = False
-            self._is_first_report = False
             if not self._is_ready:
                 self._sleep_finish_time = 0
 
@@ -1794,10 +1801,11 @@ class Base(BaseObject, Events):
             self._arm_motor_brake_states = mtbrake
             self._arm_motor_enable_states = mtable
             self._joints_torque = torque
-            if version_is_ge(self.version_number, (0, 2, 1)):
-                self._tcp_load = [float('{:.3f}'.format(tcp_load[0])), [float('{:.3f}'.format(i)) for i in tcp_load[1:]]]
-            else:
-                self._tcp_load = [float('{:.3f}'.format(tcp_load[0])), [float('{:.3f}'.format(i * 1000)) for i in tcp_load[1:]]]
+            tcp_load_scale = 1 if version_is_ge(self.version_number, (0, 2, 1)) else 1000
+            self._tcp_load = [
+                filter_invalid_number(tcp_load[0], 3, default=self._tcp_load[0]),
+                [filter_invalid_number(tcp_load[i] * tcp_load_scale, 3, default=self._tcp_load[1][i - 1]) for i in range(1, 4)]
+            ]
             self._collision_sensitivity = collis_sens
             self._teach_sensitivity = teach_sens
 
@@ -1823,10 +1831,12 @@ class Base(BaseObject, Events):
             elif self._need_sync:
                 self._need_sync = False
                 self._sync()
+            return True
 
         def __handle_report_rich(rx_data):
             # print('interval={}, max_interval={}'.format(interval, self._max_report_interval))
-            __handle_report_normal(rx_data)
+            if __handle_report_normal(rx_data) is False:
+                return False
             (self._arm_type,
              arm_axis,
              self._arm_master_id,
@@ -1874,8 +1884,6 @@ class Base(BaseObject, Events):
                 self._servo_codes[i][0] = servo_codes[i * 2]
                 self._servo_codes[i][1] = servo_codes[i * 2 + 1]
 
-            self._first_report_over = True
-
             # length = BytesData.to_u32(rx_data[0:4])
             length = len(rx_data)
             if length >= 252:
@@ -1899,12 +1907,8 @@ class Base(BaseObject, Events):
             if length >= 312:
                 world_offset = BytesData.to_fp32_list(rx_data[288:6 * 4 + 288], 6)
                 for i in range(len(world_offset)):
-                    if i < 3:
-                        world_offset[i] = float('{:.3f}'.format(world_offset[i]))
-                    else:
-                        world_offset[i] = float('{:.6f}'.format(world_offset[i]))
-                if math.inf not in world_offset and -math.inf not in world_offset and not (10 <= self._error_code <= 17):
-                    self._world_offset = world_offset
+                    world_offset[i] = filter_invalid_number(world_offset[i], 3 if i < 3 else 6, default=self._world_offset[i])
+                self._world_offset = world_offset
             if length >= 314:
                 self._cgpio_reset_enable, self._tgpio_reset_enable = rx_data[312:314]
             if length >= 417:
@@ -1941,8 +1945,9 @@ class Base(BaseObject, Events):
             if length >= 494:
                 pose_aa = BytesData.to_fp32_list(rx_data[482:494], 3)
                 for i in range(len(pose_aa)):
-                    pose_aa[i] = filter_invalid_number(pose_aa[i], 6, default=self._pose_aa[i])
-                self._pose_aa = self._position[:3] + pose_aa
+                    pose_aa[i] = filter_invalid_number(pose_aa[i], 6, default=self._pose_aa[i + 3])
+                if not (0 < self._error_code <= 17):
+                    self._pose_aa = self._position[:3] + pose_aa
             if length >= 495:
                 self._is_reduced_mode = rx_data[494] & 0x01
                 self._is_fence_mode = (rx_data[494] >> 1) & 0x01
@@ -1981,20 +1986,24 @@ class Base(BaseObject, Events):
                 self._monitor_device_pos = info[0]
                 self._monitor_device_speed = info[1]
                 self._monitor_device_current = info[2]
+            return True
 
         try:
             if self._report_type == 'real':
-                __handle_report_real(data)
+                ok = __handle_report_real(data)
             elif self._report_type == 'rich':
                 if self._is_old_protocol:
-                    __handle_report_rich_old(data)
+                    ok = __handle_report_rich_old(data)
                 else:
-                    __handle_report_rich(data)
+                    ok = __handle_report_rich(data)
             else:
                 if self._is_old_protocol:
-                    __handle_report_normal_old(data)
+                    ok = __handle_report_normal_old(data)
                 else:
-                    __handle_report_normal(data)
+                    ok = __handle_report_normal(data)
+            if ok:
+                self._is_first_report = False
+                self._first_report_over = True
         except Exception as e:
             logger.error(e)
 
@@ -2043,6 +2052,7 @@ class Base(BaseObject, Events):
 
                 if self._cmd_num >= self._max_cmd_num:
                     time.sleep(1)
+                self._is_first_report = False
                 self._first_report_over = True
                 time.sleep(0.1)
             except:
@@ -2191,6 +2201,15 @@ class Base(BaseObject, Events):
         else:
             return 0 if code in [0, XCONF.UxbusState.ERR_CODE, XCONF.UxbusState.WAR_CODE, XCONF.UxbusState.STATE_NOT_READY] else code
 
+    def _check_feedback_interrupted(self, raw_code):
+        if self._enable_report and self._report_type != 'real':
+            return 0 < self._error_code <= 17
+        if raw_code == XCONF.UxbusState.ERR_CODE:
+            if not (0 < self._error_code <= 17):
+                self.get_err_warn_code()
+            return 0 < self._error_code <= 17
+        return False
+
     def _check_mode_is_correct(self, mode, timeout=1):
         if self._enable_report and self._stream_type == 'socket':
             cnt = int(10 * timeout)
@@ -2236,8 +2255,11 @@ class Base(BaseObject, Events):
     def get_position(self, is_radian=None):
         is_radian = self._default_is_radian if is_radian is None else is_radian
         ret = self.arm_cmd.get_tcp_pose()
+        raw_code = ret[0]
         ret[0] = self._check_code(ret[0])
-        if ret[0] == 0 and len(ret) > 6:
+        if ret[0] == 0 and self._check_feedback_interrupted(raw_code):
+            ret[0] = APIState.HAS_ERROR
+        elif ret[0] == 0 and len(ret) > 6:
             self._position = [filter_invalid_number(ret[i], 6, default=self._position[i-1]) for i in range(1, 7)]
         return ret[0], [float(
             '{:.6f}'.format(math.degrees(self._position[i]) if 2 < i < 6 and not is_radian else self._position[i])) for
@@ -2250,8 +2272,11 @@ class Base(BaseObject, Events):
             ret = self.arm_cmd.get_joint_states(num=1)
         else:
             ret = self.arm_cmd.get_joint_pos()
+        raw_code = ret[0]
         ret[0] = self._check_code(ret[0])
-        if ret[0] == 0 and len(ret) > 7:
+        if ret[0] == 0 and self._check_feedback_interrupted(raw_code):
+            ret[0] = APIState.HAS_ERROR
+        elif ret[0] == 0 and len(ret) > 7:
             self._angles = [filter_invalid_number(ret[i], 6, default=self._angles[i-1]) for i in range(1, 8)]
         if servo_id is None or servo_id == 8 or len(self._angles) < servo_id:
             return ret[0], list(
@@ -2265,7 +2290,10 @@ class Base(BaseObject, Events):
         is_radian = self._default_is_radian if is_radian is None else is_radian
         num = num if self.version_is_ge(2, 6, 107) else (num & 0x0F)
         ret = self.arm_cmd.get_joint_states(num=num)
+        raw_code = ret[0]
         ret[0] = self._check_code(ret[0])
+        if ret[0] == 0 and self._check_feedback_interrupted(raw_code):
+            ret[0] = APIState.HAS_ERROR
         positon = ret[1:8]
         result = [positon]
         num = num & 0x0F
@@ -2287,8 +2315,11 @@ class Base(BaseObject, Events):
     def get_position_aa(self, is_radian=None):
         is_radian = self._default_is_radian if is_radian is None else is_radian
         ret = self.arm_cmd.get_position_aa()
+        raw_code = ret[0]
         ret[0] = self._check_code(ret[0])
-        if ret[0] == 0 and len(ret) > 6:
+        if ret[0] == 0 and self._check_feedback_interrupted(raw_code):
+            ret[0] = APIState.HAS_ERROR
+        elif ret[0] == 0 and len(ret) > 6:
             self._pose_aa = [filter_invalid_number(ret[i], 6, default=self._pose_aa[i - 1]) for i in range(1, 7)]
         return ret[0], [float(
             '{:.6f}'.format(math.degrees(self._pose_aa[i]) if 2 < i < 6 and not is_radian else self._pose_aa[i]))

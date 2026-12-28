@@ -5,6 +5,19 @@
   - Removed serial port connection support (breaking change); please use the controller IP address
   - The `baudrate`/`timeout` parameters of `connect` are deprecated and ignored
 
+- > ### 1.18.20
+  - Fixed SN series parsing for empty or non-numeric SNs to avoid exceptions in joint-limit, tool IO and version checks
+  - Log `SDK_VERSION` once per process before connecting so the version is visible even when connection fails
+  - Fixed `is_prime` misjudging square numbers (e.g. 25, 121) in `xarm.tools.utils` and generated Blockly code
+  - Reject NaN values in joint and TCP targets before sending motion commands
+  - Fixed mm/m unit mix-up when `set_ft_sensor_load_offset(..., association_setting_tcp_load=True)` calculates the TCP load center of gravity
+  - Fixed `get_gripper_position` returning a non-tuple error on gripper fault
+  - Fixed `get_gripper_g2_position` truncating the position (e.g. 50 read back as 49)
+  - Fixed `set_linear_motor_back_origin` overwriting its error code when auto-enable fails
+  - Fixed Modbus baud-rate check in `robotiq_set_position` and catch detection when no object is detected
+  - Skip updating legacy report data and use the logger instead of `print`
+  - Updated package metadata for Python 3.14 and switched the PyPI description to Markdown
+
 - > ### 1.18.15
   - Fixed Python 3.14 ctypes compatibility: added `_layout_ = "ms"` to packed structures, avoiding the `_pack_ without _layout_` deprecation warning
   - Blockly-to-Python: fixed invalid escape sequences in regex patterns and Windows paths, removing SyntaxWarning on Python 3.12+

@@ -19,7 +19,7 @@ with open(os.path.join(os.getcwd(), 'xarm/version.py')) as ver_file:
     exec(ver_file.read(), main_ns)
     version = main_ns['__version__']
 
-long_description = open('README.rst', encoding='utf-8').read()
+long_description = open('README_PYPI.md', encoding='utf-8').read()
 
 requirements_path = os.path.join(os.getcwd(), 'requirements.txt')
 if os.path.exists(requirements_path):
@@ -36,7 +36,7 @@ try:
         author_email='vinman.wen@ufactory.cc',
         description='Python SDK for UFACTORY robotic arm 850, xArm 5/6/7, and Lite6.',
         long_description=long_description,
-        long_description_content_type='text/x-rst',
+        long_description_content_type='text/markdown',
         url='https://github.com/xArm-Developer/xArm-Python-SDK',
         packages=find_packages(),
         install_requires=requirements,
@@ -57,6 +57,7 @@ try:
             "Programming Language :: Python :: 3.11",
             "Programming Language :: Python :: 3.12",
             "Programming Language :: Python :: 3.13",
+            "Programming Language :: Python :: 3.14",
             "Topic :: Software Development",
         ],
         python_requires='>=3.5',

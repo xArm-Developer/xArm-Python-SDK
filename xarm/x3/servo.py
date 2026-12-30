@@ -348,6 +348,9 @@ class Servo(Base):
             versions = ['*', '*', '*']
             ret1 = self.get_servo_addr_16(id_num, 0x0801)
             ret = self.get_servo_debug_msg()
+            if len(ret[1]) < id_num:
+                # the servo states could not be read
+                return ret[0], '.'.join(map(str, versions))
             if ret[1][id_num-1]['status'] == 3:
                 return ret1[0], '.'.join(map(str, versions))
             if ret[1][id_num-1]['code'] != 0 or ret[1][id_num-1]['status'] == 3:

@@ -3007,6 +3007,9 @@ class Base(BaseObject, Events):
 
     def get_modbusrtu_params(self):
         code, params = self.get_common_param(26)
+        if not isinstance(params, list) or len(params) < 2:
+            # the request could not be sent, there are no parameters to convert
+            return code, params
         if params[1] >= 0 and params[1] < len(self.arm_cmd.BAUDRATES):
             params[1] = self.arm_cmd.BAUDRATES[params[1]]
         return code, params

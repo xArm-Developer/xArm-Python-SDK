@@ -134,7 +134,9 @@ class GPIO(Base):
         assert ionum is None or ionum == 0 or ionum == 1 or ionum == 2 or ionum == 3 or ionum == 4, 'The value of parameter ionum can only be 0 or 1 or None.'
         if self.check_is_simulation_robot():
             return 0, [0, 0] if ionum is None else 0
-        code, ret = self.arm_cmd.tgpio_addr_r16(0x0A18)
+        # a failed send returns more than two values, so do not unpack the reply
+        ret = self.arm_cmd.tgpio_addr_r16(0x0A18)
+        code, ret = ret[0], ret[1]
         ret_li[0] = ret & 0b01
         ret_li[1] = ret >> 1 & 0b01
         ret_li[2] = ret >> 4 & 0b01

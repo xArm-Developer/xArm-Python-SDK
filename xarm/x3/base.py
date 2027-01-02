@@ -2500,7 +2500,7 @@ class Base(BaseObject, Events):
     
     def _wait_feedback(self, timeout=None, trans_id=-1, ignore_log=False):
         if timeout is not None:
-            expired = time.monotonic() + timeout + (self._sleep_finish_time if self._sleep_finish_time > time.monotonic() else 0)
+            expired = max(time.monotonic(), self._sleep_finish_time) + timeout
         else:
             expired = 0
         cnt = 0
@@ -2554,7 +2554,7 @@ class Base(BaseObject, Events):
         if self._support_feedback and trans_id > 0:
             return self._wait_feedback(timeout, trans_id)[0]
         if timeout is not None:
-            expired = time.monotonic() + timeout + (self._sleep_finish_time if self._sleep_finish_time > time.monotonic() else 0)
+            expired = max(time.monotonic(), self._sleep_finish_time) + timeout
         else:
             expired = 0
         _, state = self.get_state()
